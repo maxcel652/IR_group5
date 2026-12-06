@@ -1,0 +1,5 @@
+nltk
+numpy
+flask
+rank_bm25
+pytest

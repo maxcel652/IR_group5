@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UBaSearch</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    input[type=text] { width: 65%; padding: .5rem; }
+    .result { margin: 1.2rem 0; }
+    .result h3 { margin: 0 0 .2rem 0; font-size: 1.05rem; }
+    .meta { color: #666; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <h1>UBaSearch</h1>
+  <form method="get">
+    <input type="text" name="q" value="{{ q }}" placeholder="Type your query">
+    <button type="submit">Search</button><br>
+    {% for m in ["bm25", "tfidf", "boolean", "rocchio"] %}
+      <label><input type="radio" name="model" value="{{ m }}" {% if model == m %}checked{% endif %}> {{ m }}</label>
+    {% endfor %}
+  </form>
+  {% if q %}<p>{{ results|length }} results for "{{ q }}"</p>{% endif %}
+  {% for r in results %}
+    <div class="result">
+      <h3>{{ loop.index }}. {{ r.title }}</h3>
+      <div class="meta">doc {{ r.id }}{% if r.score is not none %} &middot; score {{ "%.3f"|format(r.score) }}{% endif %}</div>
+      <p>{{ r.snippet }}</p>
+    </div>
+  {% endfor %}
+</body>
+</html>

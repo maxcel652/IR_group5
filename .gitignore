@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Generated index. Anyone can rebuild it with: python main.py build
+saved_index/*
+!saved_index/.gitkeep
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# data/cran.all.1400
+# data/cran.qry
+# data/cranqrel
