@@ -1,5 +1,5 @@
 """main.py
-Owner: Person 1 (leader). Command-line entry point.
+Owner: Person 1 (Maxcel). Command-line entry point.
 
     python main.py build
     python main.py search "your query" [--model bm25|tfidf|boolean|rocchio] [--no-stem]

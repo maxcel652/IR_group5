@@ -16,8 +16,23 @@ saving. Agree early with Person 3 and Person 5 (phrase search uses your position
 
 Test: on tests/sample_data.py, check by hand that frequencies and positions are right.
 """
+from textproc import preprocess
 
 
 def build_postings(docs, stem=True):
     """Return {term: {doc_id: [positions]}} for a list of document dicts."""
-    raise NotImplementedError
+    postings = {}
+
+    for document in docs:
+        doc_id = document["id"]
+        text = "{} {}".format(
+            document.get("T", "") or "",
+            document.get("W", "") or "",
+        )
+        tokens = preprocess(text, stem=stem)
+
+        for position, term in enumerate(tokens):
+            term_postings = postings.setdefault(term, {})
+            term_postings.setdefault(doc_id, []).append(position)
+
+    return postings

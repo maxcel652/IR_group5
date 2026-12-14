@@ -1,15 +1,11 @@
-# Worklog: Person 1 (leader)
+# Worklog: Person 1 (Maxcel)
 
-Name: ______________________    Matricule: ______________
+Name: Mukem Maxcel
 
 Milestone: M1 Text processing
 My files: cranfield.py, textproc.py, main.py, docs/
 Branch: see README
 
-How to use this file: add an entry for every day you work (newest at the bottom).
-Be specific and honest. Short is fine. Empty is not.
-
----
 
 ## Entry template (copy for each day)
 
@@ -30,8 +26,4 @@ Be specific and honest. Short is fine. Empty is not.
 4. Why must documents and queries use the same preprocess?
 
 Write a short answer to each in your own words before the demo.
-
----
-
-## Entries
 

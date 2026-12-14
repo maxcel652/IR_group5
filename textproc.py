@@ -1,5 +1,5 @@
 """textproc.py
-Owner: Person 1 (leader). Milestone M1. Lecture 3.
+Owner: Person 1 (Maxcel). Milestone M1. Lecture 3.
 
 What goes here: turning raw text into a clean list of tokens.
 Provides (docs/CONTRACT.md section 2): preprocess(text, stem=True)
@@ -17,8 +17,46 @@ Rules:
 - stem=False must skip stemming. Milestone 5 compares with and without.
 - NLTK's PorterStemmer is allowed.
 """
+import re
+from functools import lru_cache
+from pathlib import Path
+
+from nltk.stem import PorterStemmer
 
 
-def preprocess(text, stem=True):
-    """Return a list of normalised tokens from text."""
-    raise NotImplementedError
+TOKEN_PATTERN = re.compile(r"[a-z0-9]+")
+_stemmer = PorterStemmer()
+
+
+@lru_cache(maxsize=1)
+def _load_stopwords():
+    """Load stopwords once from the project data file."""
+    stopword_path = Path(__file__).resolve().parent / "data" / "english_stopwords.txt"
+    if not stopword_path.is_file():
+        raise FileNotFoundError("Missing stopword file: {}".format(stopword_path))
+    with stopword_path.open(encoding="utf-8") as stopword_file:
+        return frozenset(
+            line.strip().lower()
+            for line in stopword_file
+            if line.strip()
+        )
+
+
+@lru_cache(maxsize=100000)
+def _stem_token(token):
+    """Return the cached Porter-stemmed form of one token."""
+    return _stemmer.stem(token)
+
+
+def preprocess(text, stem=True, remove_stopwords=True):
+    """Return lower-case, tokenised and optionally filtered Cranfield text."""
+    if text is None:
+        return []
+
+    tokens = TOKEN_PATTERN.findall(str(text).lower())
+    if remove_stopwords:
+        stopwords = _load_stopwords()
+        tokens = [token for token in tokens if token not in stopwords]
+    if stem:
+        tokens = [_stem_token(token) for token in tokens]
+    return tokens

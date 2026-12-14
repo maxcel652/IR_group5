@@ -101,29 +101,14 @@ Keep it plain and honest. Short entries are fine, empty worklogs are not.
   the headers and main functions of the modules next to yours
 
 ## 6. Schedule
-
-Dates are mine and I will adjust them if needed. Today is Sunday 6 December.
-
-| When | What |
-|------|------|
-| Sun 6 to Mon 7 Dec | Setup done, `starter.py` prints 0.778, rules read. Report back in the group chat. |
-| Wed 9 Dec | First working version of your functions pushed, even if rough, so others can plug in. |
-| Fri 11 Dec | All modules finished, tests passing, pull requests merged. |
-| Sat 12 to Sun 13 Dec | Person 8 runs all experiments and records the baseline. Person 9 tunes Rocchio. |
-| Mon 14 Dec | Interface connected to the real search functions. README commands checked on a clean clone. |
-| Tue 15 to Wed 16 Dec | Report sections written by their owners. I assemble. |
-| Thu 17 Dec | Demo rehearsal. Code freeze that evening, bug fixes only. |
-| Fri 18 Dec | Submission. |
-
-The demo is in Week 11 or 12. We will know the exact slot once the lecturer says.
+Work must be completed before Wednesday
 
 ## 7. The demo
 
 Ten minutes: a short intro, live searches (a ranked query, a Boolean query, a
 phrase query), the results table, the improvement against the baseline, then
 questions. The lecturer can ask any of us about any part of the code, so read
-everyone's modules at least once. In week 3 of the schedule we will rehearse with
-members explaining each other's code.
+everyone's modules at least once.
 
 ## 8. Things that will go wrong, and what to do
 
