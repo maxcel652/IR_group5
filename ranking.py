@@ -17,8 +17,66 @@ Rules:
 - Use index["N"], index["postings"], index["doc_len"].
 - Process the query with preprocess(query, stem=index["stem"]).
 """
+import math
+from collections import Counter
+
+from textproc import preprocess
 
 
 def tfidf_search(query, index, k=10):
     """Return the top k documents as [(doc_id, score)], best first."""
-    raise NotImplementedError
+    if not query or k <= 0 or index["N"] <= 0:
+        return []
+
+    terms = preprocess(query, stem=index["stem"])
+    query_counts = Counter(term for term in terms if term in index["postings"])
+    if not query_counts:
+        return []
+
+    postings = index["postings"]
+    document_count = index["N"]
+
+    # Use sublinear tf and smoothed idf:
+    # tf_weight = 1 + log10(tf), idf = log10(1 + N/df).
+    # This keeps idf positive, including for terms found in every document.
+    idf = {
+        term: math.log10(1.0 + document_count / len(postings[term]))
+        for term in query_counts
+    }
+
+    query_weights = {
+        term: (1.0 + math.log10(term_count)) * idf[term]
+        for term, term_count in query_counts.items()
+    }
+    query_norm = math.sqrt(sum(weight * weight for weight in query_weights.values()))
+    if query_norm == 0.0:
+        return []
+
+    document_norm_squares = {}
+    for term, document_postings in postings.items():
+        term_idf = math.log10(1.0 + document_count / len(document_postings))
+        for doc_id, positions in document_postings.items():
+            tf_weight = 1.0 + math.log10(len(positions))
+            document_norm_squares[doc_id] = (
+                document_norm_squares.get(doc_id, 0.0)
+                + (tf_weight * term_idf) ** 2
+            )
+
+    dot_products = {}
+    for term, query_weight in query_weights.items():
+        tf_idf = idf[term]
+        for doc_id, positions in postings[term].items():
+            document_weight = (1.0 + math.log10(len(positions))) * tf_idf
+            dot_products[doc_id] = (
+                dot_products.get(doc_id, 0.0) + document_weight * query_weight
+            )
+
+    scores = []
+    for doc_id, dot_product in dot_products.items():
+        document_norm = math.sqrt(document_norm_squares[doc_id])
+        if document_norm:
+            scores.append(
+                (doc_id, dot_product / (document_norm * query_norm))
+            )
+    scores.sort(key=lambda result: (-result[1], result[0]))
+    return scores[:k]

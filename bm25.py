@@ -16,10 +16,59 @@ Rules:
 - Person 9 builds on your function (Rocchio), so keep the signature exactly.
 """
 
-K1 = 1.5
+import math
+from collections import Counter
+
+from textproc import preprocess
+
+
+K1 = 1.2
 B = 0.75
 
 
 def bm25_search(query, index, k=10):
     """Return the top k documents as [(doc_id, score)], best first."""
-    raise NotImplementedError
+    if not query or k <= 0 or index["N"] <= 0:
+        return []
+
+    query_terms = preprocess(query, stem=index["stem"])
+    query_counts = Counter(
+        term for term in query_terms if term in index["postings"]
+    )
+    if not query_counts:
+        return []
+
+    document_count = index["N"]
+    average_length = index["avg_len"]
+    if average_length <= 0:
+        return []
+
+    scores = {}
+    for term, query_frequency in query_counts.items():
+        term_postings = index["postings"][term]
+        document_frequency = len(term_postings)
+
+        # Robertson-Sparck Jones idf is written with log1p so it remains
+        # positive even for terms present in every document. We therefore
+        # preserve every term's contribution rather than clipping negatives.
+        inverse_document_frequency = math.log1p(
+            (document_count - document_frequency + 0.5)
+            / (document_frequency + 0.5)
+        )
+
+        for doc_id, positions in term_postings.items():
+            term_frequency = len(positions)
+            document_length = index["doc_len"][doc_id]
+            length_normalisation = (
+                1.0 - B + B * document_length / average_length
+            )
+            term_score = inverse_document_frequency * (
+                term_frequency * (K1 + 1.0)
+                / (term_frequency + K1 * length_normalisation)
+            )
+            scores[doc_id] = (
+                scores.get(doc_id, 0.0) + query_frequency * term_score
+            )
+
+    ranked = sorted(scores.items(), key=lambda result: (-result[1], result[0]))
+    return ranked[:k]
