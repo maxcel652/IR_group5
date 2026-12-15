@@ -1,18 +1,4 @@
-"""metrics.py
-Owner: Person 8. Milestone M5. Lecture 8.
 
-What goes here: the evaluation measures.
-Provides (docs/CONTRACT.md section 5):
-    precision_at_k, average_precision, ndcg_at_k, mean_average_precision
-
-ranking  = list of doc ids, best first
-relevant = set of relevant doc ids
-
-average_precision is already here from the starter code. Check your other functions
-against it and by hand on tiny examples. On the 3-document sample the MAP must be 0.778.
-For nDCG@10, state your gain function (binary relevance is acceptable) and the discount
-(log2(rank + 1)) in your worklog and the report.
-"""
 import math
 
 
