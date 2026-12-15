@@ -67,3 +67,27 @@ def test_bm25_ties_use_ascending_document_id():
     }
 
     assert [doc_id for doc_id, _ in bm25_search("shared", index)] == [1, 2]
+
+
+def test_bm25_supports_fractional_rocchio_query_weights():
+    index = small_index()
+    baseline = bm25_search("alpha", index, k=2)
+    weighted = bm25_search(
+        "alpha",
+        index,
+        k=2,
+        query_term_weights={"alpha": 0.5},
+    )
+
+    assert [doc_id for doc_id, _ in weighted] == [doc_id for doc_id, _ in baseline]
+    for (doc_id, weighted_score), (_, baseline_score) in zip(weighted, baseline):
+        assert weighted_score == pytest.approx(baseline_score * 0.5)
+
+
+def test_bm25_rejects_negative_query_term_weights():
+    with pytest.raises(ValueError):
+        bm25_search(
+            "alpha",
+            small_index(),
+            query_term_weights={"alpha": -0.5},
+        )

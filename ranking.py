@@ -23,6 +23,15 @@ from collections import Counter
 from textproc import preprocess
 
 
+def tfidf_term_weight(term_frequency, document_frequency, document_count):
+    """Return the sublinear-TF, smoothed-IDF weight used by tfidf_search."""
+    tf_weight = 1.0 + math.log10(term_frequency)
+    inverse_document_frequency = math.log10(
+        1.0 + document_count / document_frequency
+    )
+    return tf_weight * inverse_document_frequency
+
+
 def tfidf_search(query, index, k=10):
     """Return the top k documents as [(doc_id, score)], best first."""
     if not query or k <= 0 or index["N"] <= 0:
@@ -54,19 +63,21 @@ def tfidf_search(query, index, k=10):
 
     document_norm_squares = {}
     for term, document_postings in postings.items():
-        term_idf = math.log10(1.0 + document_count / len(document_postings))
         for doc_id, positions in document_postings.items():
-            tf_weight = 1.0 + math.log10(len(positions))
+            tf_weight = tfidf_term_weight(
+                len(positions), len(document_postings), document_count
+            )
             document_norm_squares[doc_id] = (
                 document_norm_squares.get(doc_id, 0.0)
-                + (tf_weight * term_idf) ** 2
+                + tf_weight ** 2
             )
 
     dot_products = {}
     for term, query_weight in query_weights.items():
-        tf_idf = idf[term]
         for doc_id, positions in postings[term].items():
-            document_weight = (1.0 + math.log10(len(positions))) * tf_idf
+            document_weight = tfidf_term_weight(
+                len(positions), len(postings[term]), document_count
+            )
             dot_products[doc_id] = (
                 dot_products.get(doc_id, 0.0) + document_weight * query_weight
             )

@@ -3,31 +3,142 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UBaSearch</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-    input[type=text] { width: 65%; padding: .5rem; }
-    .result { margin: 1.2rem 0; }
-    .result h3 { margin: 0 0 .2rem 0; font-size: 1.05rem; }
-    .meta { color: #666; font-size: .85rem; }
-  </style>
+  <meta name="theme-color" content="#102a43">
+  <title>UBaSearch — Cranfield Research Search</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <h1>UBaSearch</h1>
-  <form method="get">
-    <input type="text" name="q" value="{{ q }}" placeholder="Type your query">
-    <button type="submit">Search</button><br>
-    {% for m in ["bm25", "tfidf", "boolean", "rocchio"] %}
-      <label><input type="radio" name="model" value="{{ m }}" {% if model == m %}checked{% endif %}> {{ m }}</label>
-    {% endfor %}
-  </form>
-  {% if q %}<p>{{ results|length }} results for "{{ q }}"</p>{% endif %}
-  {% for r in results %}
-    <div class="result">
-      <h3>{{ loop.index }}. {{ r.title }}</h3>
-      <div class="meta">doc {{ r.id }}{% if r.score is not none %} &middot; score {{ "%.3f"|format(r.score) }}{% endif %}</div>
-      <p>{{ r.snippet }}</p>
-    </div>
-  {% endfor %}
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('home') }}" aria-label="UBaSearch home">
+      <span class="brand-mark">U</span>
+      <span>UBa<span class="brand-light">Search</span></span>
+    </a>
+    <span class="collection-label">CRANFIELD COLLECTION</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow">INFORMATION RETRIEVAL · UNIVERSITY OF BAMENDA</div>
+      <h1>Find the research<br><span>that moves ideas forward.</span></h1>
+      <p class="hero-copy">Search 1,400 aeronautics records from the Cranfield collection.</p>
+
+      <form class="search-panel" method="get" action="{{ url_for('home') }}">
+        <label class="sr-only" for="query">Search query</label>
+        <div class="query-row">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"></circle>
+            <path d="m16 16 4.5 4.5"></path>
+          </svg>
+          <input id="query" type="search" name="q" value="{{ q }}"
+                 placeholder="Try “boundary layer” or wing AND flow"
+                 autocomplete="off" required>
+          <button class="search-button" type="submit">Search <span aria-hidden="true">→</span></button>
+        </div>
+
+        <div class="search-options">
+          <fieldset class="mode-options">
+            <legend>Search mode</legend>
+            <label class="choice">
+              <input type="radio" name="mode" value="ranked" {% if mode == "ranked" %}checked{% endif %}>
+              <span>Ranked</span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="mode" value="boolean" {% if mode == "boolean" %}checked{% endif %}>
+              <span>Boolean</span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="mode" value="phrase" {% if mode == "phrase" %}checked{% endif %}>
+              <span>Exact phrase</span>
+            </label>
+          </fieldset>
+
+          <div class="ranking-controls">
+            <label class="select-label" for="model">Ranker</label>
+            <select id="model" name="model">
+              <option value="bm25" {% if model == "bm25" %}selected{% endif %}>BM25</option>
+              <option value="tfidf" {% if model == "tfidf" %}selected{% endif %}>TF-IDF</option>
+            </select>
+            <label class="stem-control">
+              <input type="hidden" name="stem" value="0">
+              <input type="checkbox" name="stem" value="1" {% if stem %}checked{% endif %}>
+              <span>Porter stemming</span>
+            </label>
+          </div>
+        </div>
+        <p class="mode-hint">Boolean supports AND, OR, NOT and parentheses. Exact phrase mode checks consecutive processed terms.</p>
+      </form>
+
+      <div class="quick-facts" aria-label="Collection statistics">
+        <span><strong>1,400</strong> document records</span>
+        <i></i>
+        <span><strong>225</strong> test queries</span>
+        <i></i>
+        <span><strong>1,837</strong> relevance judgments</span>
+      </div>
+    </section>
+
+    <section class="results-section" aria-live="polite">
+      {% if error %}
+        <div class="notice notice-error" role="alert">
+          <span class="notice-icon" aria-hidden="true">!</span>
+          <div><strong>Search could not be completed</strong><p>{{ error }}</p></div>
+        </div>
+      {% elif q and results %}
+        <div class="results-heading">
+          <div>
+            <div class="eyebrow">SEARCH RESULTS</div>
+            <h2>{{ results|length }} result{% if results|length != 1 %}s{% endif %}</h2>
+          </div>
+          <span class="result-context">
+            {{ "Boolean" if mode == "boolean" else ("Exact phrase" if mode == "phrase" else model|upper) }}
+            · {{ "stemming on" if stem else "stemming off" }}
+          </span>
+        </div>
+        <div class="result-list">
+          {% for result in results %}
+            <article class="result-card">
+              <div class="result-rank">{{ "%02d"|format(loop.index) }}</div>
+              <div class="result-content">
+                <h3>{{ result.title }}</h3>
+                <div class="result-meta">
+                  <span>Document <strong>{{ result.id }}</strong></span>
+                  {% if result.score is not none %}
+                    <span class="score">Score <strong>{{ "%.4f"|format(result.score) }}</strong></span>
+                  {% else %}
+                    <span class="score">Matched</span>
+                  {% endif %}
+                </div>
+                <p class="snippet">{{ result.snippet or "No abstract text is available for this record." }}</p>
+                <details class="document-details">
+                  <summary>Inspect full record</summary>
+                  {% if result.authors %}<p><strong>Authors:</strong> {{ result.authors }}</p>{% endif %}
+                  {% if result.bibliography %}<p><strong>Bibliography:</strong> {{ result.bibliography }}</p>{% endif %}
+                  <p><strong>Abstract:</strong> {{ result.abstract or "No abstract available." }}</p>
+                </details>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% elif q %}
+        <div class="notice notice-empty">
+          <span class="notice-icon" aria-hidden="true">⌕</span>
+          <div>
+            <strong>No matching documents found</strong>
+            <p>Try different keywords, check your Boolean operators, or switch off stemming.</p>
+          </div>
+        </div>
+      {% else %}
+        <div class="welcome-note">
+          <span class="welcome-icon" aria-hidden="true">↗</span>
+          <p>Search titles and abstracts. Your selected ranking and stemming options are applied consistently to the query and collection index.</p>
+        </div>
+      {% endif %}
+    </section>
+  </main>
+
+  <footer>
+    <span>UBaSearch</span>
+    <span>Information Retrieval Project · Cranfield 1400 collection</span>
+  </footer>
 </body>
 </html>

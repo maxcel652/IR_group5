@@ -18,6 +18,7 @@ Rules:
 
 import math
 from collections import Counter
+from collections.abc import Mapping
 
 from textproc import preprocess
 
@@ -26,17 +27,34 @@ K1 = 1.2
 B = 0.75
 
 
-def bm25_search(query, index, k=10):
+def bm25_search(query, index, k=10, query_term_weights=None):
     """Return the top k documents as [(doc_id, score)], best first."""
     if not query or k <= 0 or index["N"] <= 0:
         return []
 
     query_terms = preprocess(query, stem=index["stem"])
+    return _bm25_search_normalized(
+        query_terms,
+        index,
+        k=k,
+        query_term_weights=query_term_weights,
+    )
+
+
+def _bm25_search_normalized(query_terms, index, k=10, query_term_weights=None):
+    """Rank already-normalized terms without preprocessing them again."""
+    if not query_terms or k <= 0 or index["N"] <= 0:
+        return []
+
     query_counts = Counter(
         term for term in query_terms if term in index["postings"]
     )
     if not query_counts:
         return []
+
+    term_weights = {} if query_term_weights is None else query_term_weights
+    if not isinstance(term_weights, Mapping):
+        raise TypeError("query_term_weights must map normalized terms to weights")
 
     document_count = index["N"]
     average_length = index["avg_len"]
@@ -45,6 +63,11 @@ def bm25_search(query, index, k=10):
 
     scores = {}
     for term, query_frequency in query_counts.items():
+        query_weight = float(term_weights.get(term, 1.0))
+        if not math.isfinite(query_weight) or query_weight < 0:
+            raise ValueError("query term weights must be finite and non-negative")
+        if query_weight == 0:
+            continue
         term_postings = index["postings"][term]
         document_frequency = len(term_postings)
 
@@ -67,7 +90,8 @@ def bm25_search(query, index, k=10):
                 / (term_frequency + K1 * length_normalisation)
             )
             scores[doc_id] = (
-                scores.get(doc_id, 0.0) + query_frequency * term_score
+                scores.get(doc_id, 0.0)
+                + query_frequency * query_weight * term_score
             )
 
     ranked = sorted(scores.items(), key=lambda result: (-result[1], result[0]))
